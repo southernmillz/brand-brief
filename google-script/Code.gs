@@ -30,15 +30,15 @@ const FIELDS = [
   ["p5", "Accessible or exclusive?"],
   ["party", "If the brand walked into a party, how would it come across?"],
   ["r_wordmark", "Reaction: Wordmark"],
-  ["n_wordmark", "Notes: Wordmark"],
+  ["r_lettermark", "Reaction: Lettermark (monogram)"],
+  ["r_letterform", "Reaction: Letterform"],
+  ["r_pictorial", "Reaction: Pictorial mark"],
+  ["r_abstract", "Reaction: Abstract mark"],
   ["r_combo", "Reaction: Combination mark"],
-  ["n_combo", "Notes: Combination mark"],
-  ["r_mascot", "Reaction: Mascot"],
-  ["n_mascot", "Notes: Mascot"],
   ["r_badge", "Reaction: Emblem / badge"],
-  ["n_badge", "Notes: Emblem / badge"],
+  ["r_dynamic", "Reaction: Dynamic logo"],
   ["pick", "If you had to choose one today, which would it be?"],
-  ["logoNote", "Anything else about the logo?"],
+  ["logoNote", "What do you like or dislike in these examples?"],
   ["colYes", "Colours that feel right"],
   ["colNo", "Colours to avoid"],
   ["type", "Which lettering style feels like you?"],
@@ -102,7 +102,16 @@ function clean_(v) {
 
 function getTab_() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  const tab = book.getSheetByName(TAB) || book.insertSheet(TAB, 0);
+  let tab = book.getSheetByName(TAB);
+  // When the questions change, keep the old answers in their own tab and start a new one.
+  if (tab && tab.getLastRow() > 0) {
+    const now = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
+    if (now.join('|') !== HEADERS.join('|')) {
+      tab.setName(TAB + ' before ' + Utilities.formatDate(new Date(), 'Africa/Lagos', 'yyyy-MM-dd HH.mm.ss'));
+      tab = null;
+    }
+  }
+  tab = tab || book.insertSheet(TAB, 0);
   if (tab.getMaxColumns() < HEADERS.length) tab.insertColumnsAfter(tab.getMaxColumns(), HEADERS.length - tab.getMaxColumns());
   if (tab.getLastRow() === 0) {
     tab.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');

@@ -13,8 +13,9 @@
     const at = `id="${q.id}" name="${q.id}" maxlength="${q.ty === 'area' ? 4000 : 400}"${q.h ? ` aria-describedby="${q.id}-h"` : ''}${q.req ? ' required' : ''}${q.ac ? ` autocomplete="${q.ac}"` : ''}`;
     return `<div class="q"><label for="${q.id}">${esc(q.t)}${q.req ? ' <span class="req">Required</span>' : ''}</label>${hint}${q.ty === 'area' ? `<textarea ${at}></textarea>` : `<input type="text" ${at}>`}</div>`;
   };
-  const direction = d => `<div class="dir"><div class="show"><div class="big">${window.MARKS[d.id][0]}</div><div class="small">${window.MARKS[d.id][1]}Profile size</div></div>
-    <h3>${esc(d.name)}</h3><p>${esc(d.about)}</p><dl class="pc"><div><dt>Why it could work</dt><dd>${esc(d.pro)}</dd></div><div><dt>What to watch</dt><dd>${esc(d.con)}</dd></div></dl>${field(byId['r_' + d.id])}${field(byId['n_' + d.id])}</div>`;
+  const direction = d => `<div class="dir"><h3>${esc(d.name)}</h3><p>${esc(d.about)}</p>
+    <div class="strip" role="group" aria-label="${esc(d.name)} examples">${d.imgs.map(([src, name, w, h]) => `<button type="button" class="ref" data-src="img/${src}" data-name="${esc(name)}"><img src="img/${src}" width="${w}" height="${h}" alt="" loading="lazy"><span>${esc(name)}</span></button>`).join('')}</div>
+    <dl class="pc"><div><dt>Why it could work</dt><dd>${esc(d.pro)}</dd></div><div><dt>What to watch</dt><dd>${esc(d.con)}</dd></div></dl>${field(byId['r_' + d.id])}</div>`;
 
   $('sections').innerHTML = sections.map(s => `<section class="s" id="s-${s.id}"><h2>${esc(s.t)}</h2><p class="why">${esc(s.why)}</p>${s.dirs ? directions.map(direction).join('') : ''}${s.q.map(field).join('')}</section>`).join('');
   $('nav').innerHTML = sections.map(s => `<a href="#s-${s.id}">${esc(s.t)}<span></span></a>`).join('');
@@ -88,6 +89,14 @@
   });
   $('edit').addEventListener('click', showForm);
   $('another').addEventListener('click', () => { wipe(); showForm(); });
+
+  $('sections').addEventListener('click', e => {
+    const ref = e.target.closest('.ref');
+    if (!ref) return;
+    $('zoom-img').src = ref.dataset.src; $('zoom-img').alt = ref.dataset.name; $('zoom-name').textContent = ref.dataset.name;
+    $('zoom').showModal();
+  });
+  $('zoom').addEventListener('click', e => { if (e.target === $('zoom')) $('zoom').close(); });
 
   const seen = new IntersectionObserver(es => es.forEach(x => {
     if (x.isIntersecting) document.querySelectorAll('#nav a').forEach(a => a.hash === '#' + x.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));

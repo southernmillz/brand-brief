@@ -21,4 +21,6 @@ The web app URL is public by design. It can add briefs but cannot read them.
 
 ## Change the questions
 
-Edit `questions.js`, then run `node check-fields.js --write`. If briefs have already come in, rename the old `Briefs` tab first so the columns start fresh. Paste the new `Code.gs` into Apps Script, then **Deploy > Manage deployments > Edit > New version**, which keeps the same URL.
+Edit `questions.js`, then run `node check-fields.js --write`. Paste the new `Code.gs` into Apps Script, then **Deploy > Manage deployments > Edit > New version**, which keeps the same URL. Existing briefs stay in a renamed tab, and new ones go to a fresh `Briefs` tab.
+
+Logo examples live in `img/` and are listed under `directions` in `questions.js`. They belong to their owners and are shown only as references.
