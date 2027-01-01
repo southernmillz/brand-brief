@@ -1,7 +1,7 @@
 /**
  * Saves briefs from the web form into the Google Sheet this script belongs to.
- * It can only reach this one Sheet.
- * @OnlyCurrentDoc
+ * It can only reach this one Sheet and the Drive files it creates itself.
+ * The permissions are listed in appsscript.json.
  */
 const FIELDS = [
   ["contact", "Your name"],
@@ -54,11 +54,21 @@ const FIELDS = [
 ];
 
 const TAB = 'Briefs';
-const HEADERS = ['Sent', 'Last updated'].concat(FIELDS.map(f => f[1]), ['Brief ID']);
+const HEADERS = ['Sent', 'Last updated'].concat(FIELDS.map(f => f[1]), ['Uploaded files', 'Brief ID']);
+
+const MAX_FILES = 20; // The form allows 10. The rest leaves room for retries.
+const MAX_BYTES = 20 * 1024 * 1024;
+const MAX_FILES_PER_DAY = 200; // Stops a stranger from filling up your Drive.
+const TYPES = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+  heic: 'image/heic', heif: 'image/heif', svg: 'image/svg+xml', pdf: 'application/pdf',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
+};
 
 /** Run this once from the editor. It approves access and prepares the Sheet. */
 function setup() {
   getTab_();
+  uploadsFolder_();
   console.log('Ready. Next: Deploy > New deployment > Web app.');
 }
 
@@ -66,8 +76,10 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const raw = e && e.postData && e.postData.contents;
-    if (!raw || raw.length > 200000) return reply_({ ok: false, error: 'Bad request' });
+    if (!raw || raw.length > MAX_BYTES * 1.4) return reply_({ ok: false, error: 'Bad request' });
     const data = JSON.parse(raw);
+    if (data.action === 'upload') return reply_(saveFile_(data, lock));
+    if (raw.length > 200000) return reply_({ ok: false, error: 'Bad request' });
     if (data.trap) return reply_({ ok: true });
     const a = data.answers || {};
     const id = String(data.briefId || '');
@@ -83,7 +95,7 @@ function doPost(e) {
     const row = found < 0 ? last + 1 : found + 2;
     const first = found < 0 ? now : tab.getRange(row, 1).getValue();
     if (row > tab.getMaxRows()) tab.insertRowsAfter(tab.getMaxRows(), 50);
-    tab.getRange(row, 1, 1, HEADERS.length).setValues([[first, now].concat(FIELDS.map(f => clean_(a[f[0]])), [clean_(id)])]);
+    tab.getRange(row, 1, 1, HEADERS.length).setValues([[first, now].concat(FIELDS.map(f => clean_(a[f[0]])), [clean_(folderLink_(id)), clean_(id)])]);
     SpreadsheetApp.flush();
     return reply_({ ok: true });
   } catch (err) {
@@ -92,6 +104,59 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Saves one file into this brief's own folder in Drive. Nothing is shared. */
+function saveFile_(data, lock) {
+  const id = String(data.briefId || '');
+  const name = String(data.name || '').replace(/[\u0000-\u001f\/\\]/g, ' ').trim().slice(-120);
+  const type = TYPES[name.split('.').pop().toLowerCase()];
+  if (!/^[0-9a-f]{32}$/.test(id) || !type || !data.data) return { ok: false, error: 'Bad file' };
+  const bytes = Utilities.base64Decode(data.data);
+  if (bytes.length > MAX_BYTES) return { ok: false, error: 'File too big' };
+
+  lock.waitLock(20000);
+  const props = PropertiesService.getScriptProperties();
+  const today = Utilities.formatDate(new Date(), 'Africa/Lagos', 'yyyy-MM-dd');
+  const [day, used] = (props.getProperty('uploadsToday') || '|0').split('|');
+  const count = day === today ? Number(used) : 0;
+  const brief = JSON.parse(props.getProperty('brief_' + id) || '{"n":0}');
+  if (count >= MAX_FILES_PER_DAY || brief.n >= MAX_FILES) return { ok: false, error: 'Too many files' };
+  if (!brief.folder) {
+    const label = String(data.business || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80) || 'Brief';
+    brief.folder = newFolder_(label + ' (' + id.slice(0, 6) + ')', uploadsFolder_());
+  }
+  brief.n++;
+  props.setProperties({ uploadsToday: today + '|' + (count + 1), ['brief_' + id]: JSON.stringify(brief) });
+  lock.releaseLock();
+
+  Drive.Files.create({ name: name, parents: [brief.folder] }, Utilities.newBlob(bytes, type, name), { fields: 'id' });
+  return { ok: true };
+}
+
+function folderLink_(id) {
+  const brief = JSON.parse(PropertiesService.getScriptProperties().getProperty('brief_' + id) || '{}');
+  return brief.folder ? 'https://drive.google.com/drive/folders/' + brief.folder : '';
+}
+
+/** The "Brand brief uploads" folder. Made again if it was deleted. */
+function uploadsFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('uploadsFolder');
+  if (id) {
+    try {
+      if (!Drive.Files.get(id, { fields: 'trashed' }).trashed) return id;
+    } catch (err) { /* deleted for good */ }
+  }
+  const made = newFolder_('Brand brief uploads');
+  props.setProperty('uploadsFolder', made);
+  return made;
+}
+
+function newFolder_(name, parent) {
+  const meta = { name: name, mimeType: 'application/vnd.google-apps.folder' };
+  if (parent) meta.parents = [parent];
+  return Drive.Files.create(meta, null, { fields: 'id' }).id;
 }
 
 /** Stores answers as plain text, so nothing typed in the form runs as a formula. */

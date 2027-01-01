@@ -141,7 +141,8 @@ window.BRIEF = {
     { id: 'refs', t: 'Competitors and inspiration', why: 'Seeing who you are up against helps us make you look different from them.', q: [
       { id: 'comp', t: 'Who do customers compare you with?', h: 'Names, websites or social media handles.', ty: 'area' },
       { id: 'admire', t: 'Which brands do you admire, and why?', h: 'They can be from any industry.', ty: 'area' },
-      { id: 'files', t: 'Link to your current logo and photos', h: 'A Google Drive or Dropbox link works. Check that anyone with the link can view it.', ty: 'text' }
+      { id: 'files', t: 'Link to your current logo and photos', h: 'A Google Drive or Dropbox link works. Check that anyone with the link can view it.', ty: 'text' },
+      { id: 'media', t: 'Or add photos and videos here', ty: 'upload' }
     ] },
     { id: 'plan', t: 'Timeline and approval', why: 'So we plan the work around your calendar.', q: [
       { id: 'deadline', t: 'Is there a date the brand must be ready by?', ty: 'text' },
@@ -154,5 +155,5 @@ window.BRIEF = {
 window.BRIEF.fields = window.BRIEF.sections.flatMap(s => [
   ...(s.dirs ? window.BRIEF.directions.map(d => (
     { id: 'r_' + d.id, t: 'Your reaction to the ' + d.name.toLowerCase(), label: 'Reaction: ' + d.name, ty: 'radio', o: ['Love it', 'Could work', 'Not for us'] })) : []),
-  ...s.q
+  ...s.q.filter(q => q.ty !== 'upload')
 ]);

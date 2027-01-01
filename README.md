@@ -5,13 +5,15 @@ The Willy_dzns client brief. GitHub Pages serves the form, and a Google Apps Scr
 ## Set up
 
 1. Open the Google Sheet that should hold the answers, then **Extensions > Apps Script**.
-2. Replace the sample code with `google-script/Code.gs` and save.
-3. Choose `setup`, press **Run** and approve access. The script can only reach that one Sheet.
+2. Replace the sample code with `google-script/Code.gs`. In **Project settings**, turn on **Show "appsscript.json"**, then replace that file with `google-script/appsscript.json` and save.
+3. Choose `setup`, press **Run** and approve access. The script can only reach that one Sheet and the Drive files it creates.
 4. **Deploy > New deployment > Web app**. Set **Execute as** to *Me* and **Who has access** to *Anyone*.
 5. Copy the web app URL (it ends in `/exec`) into `config.js`.
 6. In this repository: **Settings > Pages > Deploy from a branch**, then `main` and `/ (root)`.
 
-The web app URL is public by design. It can add briefs but cannot read them.
+The web app URL is public by design. It can add briefs and files but cannot read them.
+
+Photos and videos go to a private **Brand brief uploads** folder in Drive, with one folder per brief. The Sheet links to it. The limits (10 files per brief, 20 MB each, 200 files a day) are at the top of `Code.gs`.
 
 ## Use
 
