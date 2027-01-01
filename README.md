@@ -1,6 +1,6 @@
 # Brand brief
 
-The Willy_dzns client brief. GitHub Pages serves the form, and a Google Apps Script saves each brief as a row in a private Google Sheet.
+The Willy_dzns client brief. GitHub Pages serves the form, and a Google Apps Script saves each brief as a row in a private Google Sheet and writes it up as a Google Doc.
 
 ## Set up
 
@@ -14,6 +14,8 @@ The Willy_dzns client brief. GitHub Pages serves the form, and a Google Apps Scr
 The web app URL is public by design. It can add briefs and files but cannot read them.
 
 Photos and videos go to a private **Brand brief uploads** folder in Drive, with one folder per brief. The Sheet links to it. The limits (10 files per brief, 20 MB each, 200 files a day) are at the top of `Code.gs`.
+
+Each brief also gets its own Google Doc in a private **Brand brief documents** folder, linked in the **Brief document** column. Blank questions are listed at the end, so you know what to ask. If the client sends again, the same Doc is rewritten, so keep your own notes in a copy.
 
 ## Use
 
